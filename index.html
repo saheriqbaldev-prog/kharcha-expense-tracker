@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kharcha · Expense tracker in rupees</title>
+<meta name="description" content="Track income and expenses in Pakistani rupees: monthly budget, spending by category, daily chart and CSV export. Your data stays in your browser.">
+<meta property="og:title" content="Kharcha · Expense tracker in rupees">
+<meta property="og:description" content="Monthly budget, spending by category, daily chart and CSV export.">
+<meta property="og:image" content="https://saheriqbaldev-prog.github.io/kharcha-expense-tracker/screenshot.png">
+<meta name="theme-color" content="#f4f1ea">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">₨</span>
+      <div><h1>Kharcha</h1><p>Know where your rupees go</p></div>
+    </div>
+    <div class="month" role="group" aria-label="Month">
+      <button class="icon-btn" id="prevM" type="button" aria-label="Previous month">‹</button>
+      <h2 id="monthLabel" aria-live="polite">—</h2>
+      <button class="icon-btn" id="nextM" type="button" aria-label="Next month">›</button>
+    </div>
+    <div class="top-actions">
+      <button class="btn ghost" id="exportBtn" type="button">Export CSV</button>
+      <button class="btn primary" id="addBtn" type="button" aria-keyshortcuts="N"><span aria-hidden="true">＋</span> Add</button>
+    </div>
+  </header>
+
+  <section class="summary" aria-label="This month">
+    <div class="sum-card balance"><span>Balance</span><b id="sBal">Rs 0</b><small id="sBalNote">Income minus expenses</small></div>
+    <div class="sum-card"><span>Income</span><b class="pos" id="sInc">Rs 0</b><small id="sIncN">0 entries</small></div>
+    <div class="sum-card"><span>Expenses</span><b class="neg" id="sExp">Rs 0</b><small id="sExpN">0 entries</small></div>
+    <button class="sum-card budget" id="budgetBtn" type="button" aria-label="Set monthly budget">
+      <span>Budget left <em>Edit</em></span><b id="sBud">Set a budget</b>
+      <div class="bar" aria-hidden="true"><i id="budFill"></i></div><small id="sBudNote">Tap to set a monthly limit</small>
+    </button>
+  </section>
+
+  <section class="charts">
+    <div class="card donut-card">
+      <h3>Spending by category</h3>
+      <div class="donut-wrap">
+        <svg viewBox="0 0 160 160" class="donut" id="donut" role="img" aria-label="Spending by category"></svg>
+        <div class="donut-mid"><small>Spent</small><b id="dTotal">Rs 0</b></div>
+      </div>
+      <ul class="legend" id="legend"></ul>
+    </div>
+    <div class="card daily-card">
+      <div class="card-head"><h3>Daily spending</h3><span class="muted" id="dailyAvg"></span></div>
+      <div class="days" id="days" role="img" aria-label="Spending per day this month"></div>
+      <div class="days-axis" id="axis" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <section class="card tx">
+    <div class="card-head tx-head">
+      <h3>Transactions</h3>
+      <div class="filters">
+        <label class="sr" for="fq">Search</label>
+        <input id="fq" type="search" placeholder="Search notes…">
+        <label class="sr" for="fcat">Category</label>
+        <select id="fcat"><option value="">All categories</option></select>
+        <div class="seg" role="group" aria-label="Type">
+          <button type="button" data-type="" aria-pressed="true">All</button>
+          <button type="button" data-type="expense" aria-pressed="false">Spent</button>
+          <button type="button" data-type="income" aria-pressed="false">Earned</button>
+        </div>
+      </div>
+    </div>
+    <div id="list"></div>
+  </section>
+
+  <footer class="foot">Your data is saved only in this browser. · Built by <a href="https://saheriqbaldev-prog.github.io/">Saher Iqbal</a> · <a href="https://github.com/saheriqbaldev-prog/kharcha-expense-tracker">Source</a></footer>
+</div>
+
+<dialog id="txDlg" aria-labelledby="txTitle">
+  <form id="txForm" method="dialog" novalidate>
+    <h3 id="txTitle">Add transaction</h3>
+    <div class="seg big" role="group" aria-label="Type" id="tType">
+      <button type="button" data-type="expense" aria-pressed="true">Expense</button>
+      <button type="button" data-type="income" aria-pressed="false">Income</button>
+    </div>
+    <label class="fld"><span>Amount (Rs)</span><input id="tAmt" inputmode="numeric" autocomplete="off" placeholder="0" required></label>
+    <fieldset class="fld"><legend>Category</legend><div class="cats" id="tCats"></div></fieldset>
+    <div class="row2">
+      <label class="fld"><span>Date</span><input id="tDate" type="date" required></label>
+      <label class="fld"><span>Note</span><input id="tNote" maxlength="60" placeholder="e.g. Lunch with friends"></label>
+    </div>
+    <p class="err" id="tErr" role="alert"></p>
+    <div class="dlg-actions">
+      <button class="btn danger" id="tDel" type="button" hidden>Delete</button>
+      <span class="spacer"></span>
+      <button class="btn ghost" value="cancel" formnovalidate type="submit">Cancel</button>
+      <button class="btn primary" id="tSave" type="button">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="budDlg" aria-labelledby="budTitle">
+  <form id="budForm" method="dialog" novalidate>
+    <h3 id="budTitle">Monthly budget</h3>
+    <p class="muted">How much do you want to spend at most each month? Leave empty to turn the budget off.</p>
+    <label class="fld"><span>Budget (Rs)</span><input id="bAmt" inputmode="numeric" autocomplete="off" placeholder="e.g. 60000"></label>
+    <div class="dlg-actions"><span class="spacer"></span>
+      <button class="btn ghost" value="cancel" type="submit">Cancel</button>
+      <button class="btn primary" id="bSave" type="button">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden><span id="toastTxt"></span><button type="button" id="undoBtn">Undo</button></div>
+<script src="app.js"></script>
+</body>
+</html>
